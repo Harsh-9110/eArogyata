@@ -16,12 +16,12 @@
     "build:vercel": "npm run typecheck && vite build"
   },
   "dependencies": {
-    "react": "19.2.6",
+    "react": "19.3.1",
     "react-dom": "19.2.6",
     "lucide-react": "1.31.0"
   },
   "devDependencies": {
-    "@types/react": "19.2.14",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.2.3",
     "@types/node": "22.19.19",
     "typescript": "5.9.3",
