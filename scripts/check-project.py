@@ -19,14 +19,17 @@ for path,methods in spec['paths'].items():
   assert any(code.startswith('2') for code in operation['responses'])
   assert all(any(p['in']=='path' and p['name']==name and p.get('required') for p in operation.get('parameters',[])) for name in re.findall(r'\{(\w+)\}',path))
 assert (root/'docs/openapi.json').read_bytes()==(root/'backend/src/main/resources/static/openapi.json').read_bytes()
-ET.parse(root/'backend/pom.xml')
+pom=ET.parse(root/'backend/pom.xml')
 migrations=sorted((root/'backend/src/main/resources/db/migration').glob('V*__*.sql'));assert len(migrations)==3
 sql='\n'.join(p.read_text() for p in migrations)
 for name in ['uq_active_bed','uq_active_patient_bed','uq_slot_active','uq_patient_session_active','uq_one_consultation']:
  assert name in sql,name
 java='\n'.join(p.read_text() for p in (root/'backend/src/main/java').rglob('*.java'))
 assert 'FOR UPDATE' in java and 'AFTER_COMMIT' in java
-assert 'spring-boot-starter-oauth2-resource-server' in (root/'backend/pom.xml').read_text()
+ns={'m':'http://maven.apache.org/POM/4.0.0'}
+dependencies={(dep.findtext('m:groupId',namespaces=ns),dep.findtext('m:artifactId',namespaces=ns))
+              for dep in pom.findall('m:dependencies/m:dependency',ns)}
+assert ('org.springframework.boot','spring-boot-starter-security-oauth2-resource-server') in dependencies
 assert 'localStorage' not in (root/'frontend/src/api/client.ts').read_text()
 json.loads((root/'frontend/vercel.json').read_text())
 print(f'Structural checks passed: {len(operations)} OpenAPI operations, {len(spec["components"]["schemas"])} schemas, {len(migrations)} migrations. This is not Spring/MySQL runtime verification.')

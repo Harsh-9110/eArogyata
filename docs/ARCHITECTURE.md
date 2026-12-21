@@ -5,7 +5,7 @@ e-AROGYATA is a single-hospital OPD and bed workflow. Patients book a slot, chec
 ```mermaid
 flowchart TD
   Browser[React + TypeScript] --> Vercel[Vercel static frontend]
-  Vercel -->|HTTPS external rewrite /api| API[Spring Boot 3 API]
+  Vercel -->|HTTPS external rewrite /api| API[Spring Boot 4 API]
   API --> Auth[Auth and RBAC]
   API --> OPD[OPD workflow]
   API --> Beds[Bed workflow]
@@ -16,7 +16,7 @@ flowchart TD
   API -->|SSE invalidations| Browser
 ```
 
-One deployable modular monolith, using JDBC parameter binding and service transaction boundaries. No repository/entity serialization leaks. The REST contract is `docs/openapi.json`, copied to `/openapi.json`; the frontend generates its types and operation registry from that file. The public health probe is `/actuator/health` and does not disclose database details. Java 17 is the baseline supported by Spring Boot 3.
+One deployable modular monolith, using JDBC parameter binding and service transaction boundaries. No repository/entity serialization leaks. The REST contract is `docs/openapi.json`, copied to `/openapi.json`; the frontend generates its types and operation registry from that file. The public health probe is `/actuator/health` and does not disclose database details. Java 17 is the baseline supported by Spring Boot 4.
 
 ## Identity and trust
 
