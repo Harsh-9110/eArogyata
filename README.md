@@ -1,6 +1,6 @@
 # e-AROGYATA
 
-A hospital workspace for **OPD queueing and bed management**, rebuilt as a software engineering and application security portfolio project. Spring Boot 3 · React + TypeScript · MySQL · Flyway · Docker Compose.
+A hospital workspace for **OPD queueing and bed management**, rebuilt as a software engineering and application security portfolio project. Spring Boot 4 · React + TypeScript · MySQL · Flyway · Docker Compose.
 
 Patients book a slot, check in, follow their queue position, and reserve a bed. Doctors call and complete their own queue. Ward staff admit, discharge and prepare beds. Admins publish OPD sessions, provision accounts and review the audit trail. Pharmacy, checkout, diagnostic tests, chat and medical records are outside this rebuild.
 
@@ -34,7 +34,7 @@ These are public synthetic credentials for an explicitly enabled local demo. Pro
 
 ```mermaid
 flowchart TD
-  UI[React + TypeScript static build] -->|Same-origin API calls| API[Spring Boot 3 container on Northflank]
+  UI[React + TypeScript static build] -->|Same-origin API calls| API[Spring Boot 4 container on Northflank]
   API --> Auth[JWT sessions and RBAC]
   API --> Queue[OPD workflow]
   API --> Beds[Bed workflow]

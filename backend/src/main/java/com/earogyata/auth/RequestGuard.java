@@ -5,7 +5,7 @@ import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.security.core.context.SecurityContextHolder;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.earogyata.core.*;
 public class RequestGuard extends OncePerRequestFilter {
  private final AppSettings settings; private final RateLimiter limiter; private final ObjectMapper json; private final Audit audit;

@@ -4,7 +4,7 @@ import com.earogyata.auth.RateLimiter;
 import com.earogyata.auth.SecurityConfig;
 import com.earogyata.core.AppSettings;
 import com.earogyata.core.Audit;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,7 +59,7 @@ class DeploymentSecurityTest {
   @Bean JdbcTemplate jdbcTemplate() { return mock(JdbcTemplate.class); }
   @Bean RateLimiter rateLimiter() { return mock(RateLimiter.class); }
   @Bean Audit audit() { return mock(Audit.class); }
-  @Bean ObjectMapper objectMapper() { return new ObjectMapper().findAndRegisterModules(); }
+  @Bean ObjectMapper objectMapper() { return tools.jackson.databind.json.JsonMapper.builder().findAndAddModules().build(); }
   @Bean AppSettings appSettings() { return new AppSettings("e-arogyata","e-arogyata-web",900,7,true,"Asia/Kolkata","https://hospital.example",true); }
   @Bean ProbeController probeController() { return new ProbeController(); }
  }
