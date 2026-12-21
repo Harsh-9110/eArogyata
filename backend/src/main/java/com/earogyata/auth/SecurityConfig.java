@@ -23,6 +23,7 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.web.cors.*;
 @Configuration
 @EnableMethodSecurity
@@ -40,15 +41,36 @@ public class SecurityConfig {
   d.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(settings.issuer),audience)); return d;
  }
  @Bean SecurityFilterChain security(HttpSecurity http,JdbcTemplate db,AppSettings settings,RateLimiter limiter,ObjectMapper json,Audit audit) throws Exception {
-  http.csrf(c->c.disable()).cors(c->c.configurationSource(cors(settings)))
+  CookieCsrfTokenRepository tokens = new CookieCsrfTokenRepository();
+  tokens.setCookieName("earogyata_csrf");
+  tokens.setCookieCustomizer(cookie -> cookie.path("/api/v1").httpOnly(true)
+      .secure(settings.cookieSecure).sameSite("Strict"));
+  http.csrf(c -> c.csrfTokenRepository(tokens).requireCsrfProtectionMatcher(req -> {
+   if (!org.springframework.security.web.csrf.CsrfFilter.DEFAULT_CSRF_MATCHER.matches(req)) return false;
+   // Never downgrade clients already using tokens, or requests carrying browser metadata.
+   if (req.getHeader("Sec-Fetch-Site") != null || req.getHeader("Sec-Fetch-Mode") != null
+       || req.getHeader("X-XSRF-TOKEN") != null || tokens.loadToken(req) != null) return true;
+   String origin = req.getHeader("Origin");
+   if (req.getRequestURI().equals(req.getContextPath()+"/api/v1/auth/refresh")) {
+    // Older clients must authenticate the request source even without Fetch Metadata.
+    return origin == null || "null".equals(origin) || !settings.origins.contains(origin)
+        || Collections.list(req.getHeaders("Origin")).size() != 1;
+   }
+   // Stateless clients with no ambient credentials still pass through authentication.
+   return origin != null || (req.getCookies() != null && req.getCookies().length > 0);
+  }))
+   .cors(c->c.configurationSource(cors(settings)))
    .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
    .requestCache(c->c.disable())
    .authorizeHttpRequests(a->a.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC,jakarta.servlet.DispatcherType.ERROR).permitAll()
+    .requestMatchers(HttpMethod.GET,"/api/v1/auth/csrf").permitAll()
     .requestMatchers(HttpMethod.GET,"/","/index.html","/assets/**","/favicon.svg").permitAll()
     .requestMatchers("/actuator/health","/openapi.json","/api/v1/auth/login","/api/v1/auth/register","/api/v1/auth/refresh").permitAll()
     .anyRequest().authenticated())
    .exceptionHandling(e->e.authenticationEntryPoint((req,res,ex)->{res.setStatus(401);res.setContentType("application/problem+json");json.writeValue(res.getOutputStream(),Errors.problem(401,"Authentication required"));})
-    .accessDeniedHandler((req,res,ex)->{audit.add(null,"ACCESS_DENIED","request","redacted","DENIED");res.setStatus(403);res.setContentType("application/problem+json");json.writeValue(res.getOutputStream(),Errors.problem(403,"This action is not allowed"));}))
+    .accessDeniedHandler((req,res,ex)->{
+     if (ex instanceof org.springframework.security.web.csrf.CsrfException) res.setHeader("X-CSRF-Required","1");
+     audit.add(null,"ACCESS_DENIED","request","redacted","DENIED");res.setStatus(403);res.setContentType("application/problem+json");json.writeValue(res.getOutputStream(),Errors.problem(403,"This action is not allowed"));}))
    .oauth2ResourceServer(o->o.jwt(j->j.jwtAuthenticationConverter(jwt->{
     try {
      long id=Long.parseLong(jwt.getSubject()); String sid=jwt.getClaimAsString("sid");
@@ -67,7 +89,8 @@ public class SecurityConfig {
  }
  private CorsConfigurationSource cors(AppSettings settings) {
   CorsConfiguration c=new CorsConfiguration(); c.setAllowedOrigins(new ArrayList<>(settings.origins)); c.setAllowedMethods(List.of("GET","POST","PATCH","OPTIONS"));
-  c.setAllowedHeaders(List.of("Authorization","Content-Type")); c.setAllowCredentials(true); c.setMaxAge(3600L);
+  c.setExposedHeaders(List.of("X-CSRF-Required"));
+  c.setAllowedHeaders(List.of("Authorization","Content-Type","X-XSRF-TOKEN")); c.setAllowCredentials(true); c.setMaxAge(3600L);
   UrlBasedCorsConfigurationSource source=new UrlBasedCorsConfigurationSource(); source.registerCorsConfiguration("/**",c); return source;
  }
 }

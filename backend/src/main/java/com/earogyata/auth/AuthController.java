@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 import java.time.Duration;
 @RestController
@@ -12,6 +13,10 @@ import java.time.Duration;
 public class AuthController {
  private final AuthService service;private final AppSettings settings;
  public AuthController(AuthService service,AppSettings settings) { this.service=service;this.settings=settings; }
+ @GetMapping("/csrf")
+ public ResponseEntity<CsrfToken> csrf(CsrfToken token) {
+  return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(token);
+ }
  private AuthResponse respond(AuthService.Issued issued,HttpServletResponse res) {
   res.addHeader(HttpHeaders.SET_COOKIE,ResponseCookie.from("earogyata_refresh",issued.refreshToken()).httpOnly(true).secure(settings.cookieSecure).sameSite("Strict").path("/api/v1/auth").maxAge(Duration.ofDays(settings.refreshDays)).build().toString());
   res.setHeader("Cache-Control","no-store");return issued.response();
